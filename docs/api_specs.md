@@ -2093,16 +2093,6 @@ LNURL-pay metadata. Used by Lightning wallets to discover payment parameters.
 
 ---
 
-#### `GET /lnurlp/<username>`
-
-LNURL-pay metadata by username. No authentication required.
-
-**Path param:** `username` — WapuPay username.
-
-**Response `200`:** LNURL metadata object.
-
----
-
 #### `GET /lnurlp/<username>/callback`
 
 Generate a Lightning invoice for the given user. Called by the payer's wallet after fetching metadata.

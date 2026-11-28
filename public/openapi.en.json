@@ -2053,42 +2053,6 @@
         }
       }
     },
-    "/lnurlp/{username}": {
-      "get": {
-        "tags": [
-          "LNURL"
-        ],
-        "summary": "Get LNURLp metadata",
-        "description": "Returns public Lightning Address metadata for a user.",
-        "operationId": "getLnurlpMetadata",
-        "parameters": [
-          {
-            "name": "username",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Lightning Address username"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/users/login": {
       "post": {
         "tags": [
