@@ -653,7 +653,6 @@ The secret is never sent over the wire.
 | `data.previous_status` | string or null | Previous status, uppercase. `null` on creation. |
 | `data.amount` | number | Amount **in `data.currency` units**: an **integer number of sats** for `SAT` and `LBTC`, a decimal otherwise (`1500.0` ARS). A tentative reports its ARS amount in pesos. |
 | `data.currency` | string | Currency of `data.amount`. |
-| `data.external_reference` | string or null | The reference you sent when creating the object, if any. |
 | `data.updated_at` | string | Last update of the source object, ISO 8601 UTC. |
 
 The body never contains bank identity, recipient details, secrets or internal numeric ids.
@@ -675,7 +674,6 @@ The body never contains bank identity, recipient details, secrets or internal nu
     "previous_status": "TAKEN",
     "amount": 1500.0,
     "currency": "ARS",
-    "external_reference": "merchant-order-123",
     "updated_at": "2026-11-15T12:00:00Z"
   }
 }
@@ -698,7 +696,6 @@ The body never contains bank identity, recipient details, secrets or internal nu
     "previous_status": "PENDING",
     "amount": 100000,
     "currency": "SAT",
-    "external_reference": null,
     "updated_at": "2026-11-15T12:00:00Z"
   }
 }
@@ -721,7 +718,6 @@ The body never contains bank identity, recipient details, secrets or internal nu
     "previous_status": "FUNDING_ISSUED",
     "amount": 1500.0,
     "currency": "ARS",
-    "external_reference": "merchant-order-123",
     "updated_at": "2026-11-15T12:00:00Z"
   }
 }
@@ -744,7 +740,6 @@ The body never contains bank identity, recipient details, secrets or internal nu
     "previous_status": null,
     "amount": 1500.0,
     "currency": "ARS",
-    "external_reference": "test-order-123",
     "updated_at": "2026-11-15T12:00:00Z"
   }
 }
@@ -767,7 +762,6 @@ The body never contains bank identity, recipient details, secrets or internal nu
     "previous_status": null,
     "amount": 100000,
     "currency": "SAT",
-    "external_reference": "test-order-123",
     "updated_at": "2026-11-15T12:00:00Z"
   }
 }
@@ -1505,7 +1499,7 @@ Use `type=crypto_purchase` on the existing direct-fiat routes to buy sats with a
 | `amount_out` | Positive integer output; for Lightning, sats to receive |
 | `payout_address` | Required on creation: Lightning Address such as `buyer@example.com`, **not** a BOLT11 invoice or encoded LNURL |
 
-Send **exactly one** of `amount_ars_cents` or `amount_out`. Query values must be plain positive digits; JSON body values must be integers, not strings, decimals or booleans. Do not reuse `amount_ars`, `funding_currency`, `funding_network` or the recipient `alias` of crypto → ARS payments for a purchase. A purchase does not deduplicate creation by `external_reference`.
+Send **exactly one** of `amount_ars_cents` or `amount_out`. Query values must be plain positive digits; JSON body values must be integers, not strings, decimals or booleans. Do not reuse `amount_ars`, `funding_currency`, `funding_network` or the recipient `alias` of crypto → ARS payments for a purchase.
 
 Other supported payout pairs are `SAT/BITCOIN`, `LBTC/LIQUID`, `USDT/LIQUID`, `USDT/POLYGON` and `USDT/ETHEREUM`; this walkthrough focuses on Lightning. SAT/LBTC outputs and network fees use sats; USDT outputs and network fees use USDT cents.
 
@@ -1670,7 +1664,6 @@ For Liquid funding, send `"funding_currency": "LBTC"` or `"USDT"` with `"network
 | `network` | string | conditional | Required for USDT, implied for SAT/LBTC. Canonical funding network: `"LIGHTNING"`, `"LIQUID"`, or a supported EVM network |
 | `funding_network` | string | no | Accepted alias for `network`; `network` wins when both are sent |
 | `refund_address` | string | no | Address you control on the funding network that receives a crypto refund. See [Refunds](#refunds-and-refund_address) below |
-| `external_reference` | string | no | External reference/idempotency identifier |
 
 **Request body — USDT on Polygon, with a refund address:**
 ```json
@@ -1681,8 +1674,7 @@ For Liquid funding, send `"funding_currency": "LBTC"` or `"USDT"` with `"network
   "receiver_name": "Receiver Example",
   "funding_currency": "USDT",
   "network": "POLYGON",
-  "refund_address": "0x2222222222222222222222222222222222222222",
-  "external_reference": "order-1234"
+  "refund_address": "0x2222222222222222222222222222222222222222"
 }
 ```
 
@@ -1720,7 +1712,6 @@ USDT requires `network`: `POLYGON`, `ETHEREUM`, `ARBITRUM` or `LIQUID`. For Ethe
   "amount_ars": 15000.0,
   "exchange_rate": 1569.99,
   "expires_at": "2026-12-09T18:10:00Z",
-  "external_reference": "order-1234",
   "fee_amount_usdt": 0.29,
   "funding_amount_usdt": 9.55,
   "funding_currency": "USDT",
@@ -1791,7 +1782,6 @@ A USDT on Polygon tentative whose ARS transfer was canceled, with the refund in 
   "exchange_rate": 1569.99,
   "executed_transaction_id": "b3a1c5e7-9d2f-4a6b-8c0e-1f3a5b7d9e2c",
   "expires_at": "2026-12-09T18:10:00Z",
-  "external_reference": "order-1234",
   "fee_amount_usdt": 0.29,
   "funding_amount_usdt": 9.55,
   "funding_currency": "USDT",
@@ -1861,7 +1851,6 @@ USDT on Polygon returns a deposit address:
   "exchange_rate": 1569.99,
   "executed_transaction_id": null,
   "expires_at": "2026-12-09T18:10:00Z",
-  "external_reference": "order-1234",
   "fee_amount_usdt": 0.29,
   "funding_amount_usdt": 9.55,
   "funding_currency": "USDT",
@@ -1890,7 +1879,6 @@ USDT on Liquid returns a new address for this tentative, the USDT `asset_id` and
   "exchange_rate": 1569.99,
   "executed_transaction_id": null,
   "expires_at": "2026-12-09T18:10:00Z",
-  "external_reference": "order-1234",
   "fee_amount_usdt": 0.29,
   "funding_amount_usdt": 9.55,
   "funding_currency": "USDT",

@@ -416,7 +416,7 @@ for (const [locale, spec] of specs) {
       assert.deepEqual(Object.keys(block), ['event_id', 'event_type', 'status', 'created_at',
         'business_user_uuid', 'is_test', 'data']);
       assert.deepEqual(Object.keys(block.data), ['transaction_uuid', 'tentative_uuid', 'sub_user_uuid',
-        'previous_status', 'amount', 'currency', 'external_reference', 'updated_at']);
+        'previous_status', 'amount', 'currency', 'updated_at']);
     }
     for (const block of synthetic) {
       assert.equal(block.data.previous_status, null);
@@ -433,7 +433,7 @@ for (const [locale, spec] of specs) {
     for (const name of ['WebhookEvent', 'WebhookTestEvent']) {
       assert.deepEqual(schemas[name].properties.event_type.enum, Object.keys(webhookCatalog));
     }
-    for (const header of ['X-Wapu-Signature', 'X-Wapu-Timestamp', 'sha256=', 'event_id', 'external_reference',
+    for (const header of ['X-Wapu-Signature', 'X-Wapu-Timestamp', 'sha256=', 'event_id',
       'LBTC', '10 s', 'punycode']) {
       assert.ok(tag.description.includes(header), `webhook docs miss ${header}`);
     }
