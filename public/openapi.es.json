@@ -188,6 +188,8 @@
               "CREATED",
               "FUNDING_ISSUED",
               "EXECUTED",
+              "COMPLETED",
+              "CANCELED",
               "EXPIRED",
               "SETTLED_TO_BALANCE",
               "FAILED",
@@ -197,8 +199,8 @@
           },
           "expires_at": {
             "type": "string",
-            "description": "Fecha de expiración de la tentativa.",
-            "example": "2026-07-25 21:17:18"
+            "description": "Vencimiento de la tentativa, en UTC (ISO 8601 con Z).",
+            "example": "2026-07-25T21:17:18Z"
           },
           "amount_ars": {
             "type": "number",
@@ -251,17 +253,64 @@
           "refund_address": {
             "type": "string",
             "nullable": true,
-            "description": "Dirección opcional para reembolso si no se puede ejecutar el fondeo."
+            "description": "Opcional. Dirección propia en la red de fondeo (por ejemplo una dirección 0x de Polygon para USDT/POLYGON) que recibe el reembolso cripto. Se usa si la transferencia ARS ejecutada se cancela (por ejemplo, un CBU/CVU inutilizable): se devuelve el monto recibido completo y la tentativa pasa por PROCESSING_REFUND a REFUNDED, con refund_transaction_id. En Liquid también se usa si el depósito llega con faltante; ese reembolso descuenta la comisión de red y una penalidad. Sin refund_address, los fondos quedan en el saldo de la cuenta. El backend no valida el formato: enviá una dirección que controles en la red de fondeo. No se admite con funding_currency SAT (400)."
           },
           "address_destination": {
             "type": "string",
             "description": "Dirección de depósito, cuando está disponible."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "fiat_transfer",
+              "fast_fiat_transfer"
+            ],
+            "description": "Tipo de transferencia fiat."
+          },
+          "alias": {
+            "type": "string",
+            "nullable": true,
+            "description": "Alias/CBU/CVU bancario del destinatario."
+          },
+          "receiver_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nombre del destinatario."
+          },
+          "external_reference": {
+            "type": "string",
+            "nullable": true,
+            "description": "Referencia externa enviada al crear la tentativa."
+          },
+          "funding_transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "UUID de la transacción de fondeo; null hasta emitir las instrucciones."
+          },
+          "executed_transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "UUID de la transferencia ARS ejecutada; null hasta que se ejecuta."
+          },
+          "refund_transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "UUID de la transacción de reembolso cripto; null si no hay reembolso."
+          },
+          "funding_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Sólo Liquid: vencimiento de la dirección de depósito; igual a expires_at."
           }
         },
         "example": {
           "amount_ars": 15000,
           "exchange_rate": 1569.99,
-          "expires_at": "2026-07-25 21:17:18",
+          "expires_at": "2026-07-25T21:17:18Z",
           "fee_amount_usdt": 0.29,
           "funding_amount_usdt": 9.55,
           "funding_currency": "SAT",
@@ -330,7 +379,7 @@
             "example": {
               "amount_ars": 15000,
               "exchange_rate": 1569.99,
-              "expires_at": "2026-07-25 21:17:18",
+              "expires_at": "2026-07-25T21:17:18Z",
               "fee_amount_usdt": 0.29,
               "funding_amount_usdt": 9.55,
               "funding_currency": "SAT",
@@ -428,7 +477,7 @@
             "example": {
               "amount_ars": 15000,
               "exchange_rate": 1569.99,
-              "expires_at": "2026-07-25 21:17:18",
+              "expires_at": "2026-07-25T21:17:18Z",
               "fee_amount_usdt": 0.29,
               "funding_amount_usdt": 9.55,
               "funding_currency": "SAT",
@@ -1041,7 +1090,7 @@
           },
           "refund_address": {
             "type": "string",
-            "description": "Dirección opcional para reembolso si no se puede ejecutar el fondeo."
+            "description": "Opcional. Dirección propia en la red de fondeo (por ejemplo una dirección 0x de Polygon para USDT/POLYGON) que recibe el reembolso cripto. Se usa si la transferencia ARS ejecutada se cancela (por ejemplo, un CBU/CVU inutilizable): se devuelve el monto recibido completo y la tentativa pasa por PROCESSING_REFUND a REFUNDED, con refund_transaction_id. En Liquid también se usa si el depósito llega con faltante; ese reembolso descuenta la comisión de red y una penalidad. Sin refund_address, los fondos quedan en el saldo de la cuenta. El backend no valida el formato: enviá una dirección que controles en la red de fondeo. No se admite con funding_currency SAT (400)."
           },
           "external_reference": {
             "type": "string",
@@ -4162,7 +4211,7 @@
           "Transacciones · Tentativas Direct-Fiat"
         ],
         "summary": "Crear pago o compra direct-fiat",
-        "description": "`fiat_transfer` / `fast_fiat_transfer`: fondeá con cripto para pagar ARS (contrato existente). `crypto_purchase`: transferí ARS para recibir cripto. Para Lightning usá SAT/LIGHTNING y una Lightning Address. Primero cotizá; luego creá la tentativa, que congela los términos pero aún no asigna una cuenta bancaria. Cada POST crea una nueva tentativa; no repitas la creación como si fuera idempotente. Los importes y tarifas de los ejemplos son ilustrativos.\n\nAutenticación: JWT o API Key (nunca ambos). Las lecturas sólo devuelven operaciones del usuario efectivo. B2B: enviá `X-Wapu-User-Id` con el UUID de un subusuario propio.",
+        "description": "`fiat_transfer` / `fast_fiat_transfer`: fondeá con cripto para pagar ARS (contrato existente). `crypto_purchase`: transferí ARS para recibir cripto. Para Lightning usá SAT/LIGHTNING y una Lightning Address. Primero cotizá; luego creá la tentativa, que congela los términos pero aún no asigna una cuenta bancaria. Cada POST crea una nueva tentativa; no repitas la creación como si fuera idempotente. Los importes y tarifas de los ejemplos son ilustrativos.\n\nUSDT: enviá funding_currency USDT y network POLYGON, ETHEREUM, ARBITRUM o LIQUID (network es obligatorio). La respuesta no incluye total_amount_sats. Ver los ejemplos usdt_polygon, usdt_ethereum y usdt_liquid. expires_at está en UTC (ISO 8601 con Z).\n\nAutenticación: JWT o API Key (nunca ambos). Las lecturas sólo devuelven operaciones del usuario efectivo. B2B: enviá `X-Wapu-User-Id` con el UUID de un subusuario propio.",
         "operationId": "createDirectFiatTentative",
         "security": [
           {
@@ -4228,6 +4277,45 @@
                     "funding_currency": "LBTC",
                     "network": "LIQUID"
                   }
+                },
+                "usdt_polygon": {
+                  "summary": "USDT → ARS: fondeo USDT por Polygon con refund_address",
+                  "value": {
+                    "amount_ars": 15000,
+                    "type": "fiat_transfer",
+                    "alias": "alias.demo.cvu",
+                    "receiver_name": "Receiver Example",
+                    "funding_currency": "USDT",
+                    "network": "POLYGON",
+                    "refund_address": "0x2222222222222222222222222222222222222222",
+                    "external_reference": "order-1234"
+                  }
+                },
+                "usdt_ethereum": {
+                  "summary": "USDT → ARS: fondeo USDT por Ethereum con refund_address",
+                  "value": {
+                    "amount_ars": 15000,
+                    "type": "fiat_transfer",
+                    "alias": "alias.demo.cvu",
+                    "receiver_name": "Receiver Example",
+                    "funding_currency": "USDT",
+                    "network": "ETHEREUM",
+                    "refund_address": "0x2222222222222222222222222222222222222222",
+                    "external_reference": "order-1234"
+                  }
+                },
+                "usdt_liquid": {
+                  "summary": "USDT → ARS: fondeo USDT por Liquid con refund_address",
+                  "value": {
+                    "amount_ars": 15000,
+                    "type": "fiat_transfer",
+                    "alias": "alias.demo.cvu",
+                    "receiver_name": "Receiver Example",
+                    "funding_currency": "USDT",
+                    "network": "LIQUID",
+                    "refund_address": "lq1qq2xvpcvfup5j8zscjq05u2wxxjcyewk7979f3mmz5l7uw5pqmx6xf5xy50hsn6vhkm5euwt72x878eq6zxx2z58hd7zrsg9qn",
+                    "external_reference": "order-1234"
+                  }
                 }
               }
             }
@@ -4283,7 +4371,7 @@
                     "value": {
                       "amount_ars": 15000,
                       "exchange_rate": 1569.99,
-                      "expires_at": "2026-07-25 21:17:18",
+                      "expires_at": "2026-07-25T21:17:18Z",
                       "fee_amount_usdt": 0.29,
                       "funding_amount_usdt": 9.55,
                       "funding_currency": "SAT",
@@ -4309,7 +4397,67 @@
                       "tentative_id": "9c8b99f7-3b09-4a6e-bf7b-75e4cb8dfdb4",
                       "total_amount_sats": 999455,
                       "total_amount_usdt": 651.01,
-                      "expires_at": "2026-07-25 21:17:18"
+                      "expires_at": "2026-07-25T21:17:18Z"
+                    }
+                  },
+                  "usdt_polygon": {
+                    "summary": "Fondeo USDT por Polygon",
+                    "value": {
+                      "alias": "alias.demo.cvu",
+                      "amount_ars": 15000.0,
+                      "exchange_rate": 1569.99,
+                      "expires_at": "2026-12-09T18:10:00Z",
+                      "external_reference": "order-1234",
+                      "fee_amount_usdt": 0.29,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_network": "POLYGON",
+                      "receiver_name": "Receiver Example",
+                      "refund_address": "0x2222222222222222222222222222222222222222",
+                      "status": "CREATED",
+                      "tentative_id": "5d2c7f1e-6a4b-4c8e-9b3a-2f1e0d9c8b7a",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer"
+                    }
+                  },
+                  "usdt_ethereum": {
+                    "summary": "Fondeo USDT por Ethereum",
+                    "value": {
+                      "alias": "alias.demo.cvu",
+                      "amount_ars": 15000.0,
+                      "exchange_rate": 1569.99,
+                      "expires_at": "2026-12-09T18:10:00Z",
+                      "external_reference": "order-1234",
+                      "fee_amount_usdt": 0.29,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_network": "ETHEREUM",
+                      "receiver_name": "Receiver Example",
+                      "refund_address": "0x2222222222222222222222222222222222222222",
+                      "status": "CREATED",
+                      "tentative_id": "a4e6c8f0-2b4d-4f6a-8c0e-3d5f7b9a1c2e",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer"
+                    }
+                  },
+                  "usdt_liquid": {
+                    "summary": "Fondeo USDT por Liquid",
+                    "value": {
+                      "alias": "alias.demo.cvu",
+                      "amount_ars": 15000.0,
+                      "exchange_rate": 1569.99,
+                      "expires_at": "2026-12-09T18:10:00Z",
+                      "external_reference": "order-1234",
+                      "fee_amount_usdt": 0.29,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_network": "LIQUID",
+                      "receiver_name": "Receiver Example",
+                      "refund_address": "lq1qq2xvpcvfup5j8zscjq05u2wxxjcyewk7979f3mmz5l7uw5pqmx6xf5xy50hsn6vhkm5euwt72x878eq6zxx2z58hd7zrsg9qn",
+                      "status": "CREATED",
+                      "tentative_id": "e2c4a6b8-0d1f-4b3a-9c5e-7f9a1b3c5d7e",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer"
                     }
                   }
                 }
@@ -4474,7 +4622,7 @@
                         {
                           "amount_ars": 15000,
                           "exchange_rate": 1569.99,
-                          "expires_at": "2026-07-25 21:17:18",
+                          "expires_at": "2026-07-25T21:17:18Z",
                           "fee_amount_usdt": 0.29,
                           "funding_amount_usdt": 9.55,
                           "funding_currency": "SAT",
@@ -4589,7 +4737,7 @@
                     "value": {
                       "amount_ars": 15000,
                       "exchange_rate": 1569.99,
-                      "expires_at": "2026-07-25 21:17:18",
+                      "expires_at": "2026-07-25T21:17:18Z",
                       "fee_amount_usdt": 0.29,
                       "funding_amount_usdt": 9.55,
                       "funding_currency": "SAT",
@@ -4621,7 +4769,7 @@
                       "funding_transaction_id": null,
                       "executed_transaction_id": null,
                       "refund_transaction_id": null,
-                      "expires_at": "2026-07-25 21:17:18"
+                      "expires_at": "2026-07-25T21:17:18Z"
                     }
                   },
                   "ars_lightning_review": {
@@ -4712,6 +4860,104 @@
                       "alias": "receiver.demo",
                       "cvu": "0000000000000000000000"
                     }
+                  },
+                  "usdt_polygon": {
+                    "summary": "Fondeo USDT por Polygon: depositá exactamente total_amount_usdt",
+                    "value": {
+                      "address_destination": "0x1111111111111111111111111111111111111111",
+                      "alias": "alias.demo.cvu",
+                      "amount_ars": 15000.0,
+                      "exchange_rate": 1569.99,
+                      "executed_transaction_id": null,
+                      "expires_at": "2026-12-09T18:10:00Z",
+                      "external_reference": "order-1234",
+                      "fee_amount_usdt": 0.29,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_network": "POLYGON",
+                      "funding_transaction_id": "8e4f2a6c-1b3d-4f5e-a7c9-0d2b4f6a8c1e",
+                      "receiver_name": "Receiver Example",
+                      "refund_address": "0x2222222222222222222222222222222222222222",
+                      "refund_transaction_id": null,
+                      "status": "FUNDING_ISSUED",
+                      "tentative_id": "5d2c7f1e-6a4b-4c8e-9b3a-2f1e0d9c8b7a",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer"
+                    }
+                  },
+                  "usdt_polygon_refund": {
+                    "summary": "USDT por Polygon: transferencia cancelada, reembolso en curso",
+                    "value": {
+                      "address_destination": "0x1111111111111111111111111111111111111111",
+                      "alias": "alias.demo.cvu",
+                      "amount_ars": 15000.0,
+                      "exchange_rate": 1569.99,
+                      "executed_transaction_id": "b3a1c5e7-9d2f-4a6b-8c0e-1f3a5b7d9e2c",
+                      "expires_at": "2026-12-09T18:10:00Z",
+                      "external_reference": "order-1234",
+                      "fee_amount_usdt": 0.29,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_network": "POLYGON",
+                      "funding_transaction_id": "8e4f2a6c-1b3d-4f5e-a7c9-0d2b4f6a8c1e",
+                      "receiver_name": "Receiver Example",
+                      "refund_address": "0x2222222222222222222222222222222222222222",
+                      "refund_transaction_id": "c7e9a1b3-5d7f-4b2a-9e4c-6a8b0d2f4e6a",
+                      "status": "PROCESSING_REFUND",
+                      "tentative_id": "5d2c7f1e-6a4b-4c8e-9b3a-2f1e0d9c8b7a",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer"
+                    }
+                  },
+                  "usdt_ethereum": {
+                    "summary": "Fondeo USDT por Ethereum: depositá exactamente total_amount_usdt",
+                    "value": {
+                      "address_destination": "0x3333333333333333333333333333333333333333",
+                      "alias": "alias.demo.cvu",
+                      "amount_ars": 15000.0,
+                      "exchange_rate": 1569.99,
+                      "executed_transaction_id": null,
+                      "expires_at": "2026-12-09T18:10:00Z",
+                      "external_reference": "order-1234",
+                      "fee_amount_usdt": 0.29,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_network": "ETHEREUM",
+                      "funding_transaction_id": "f1d3b5a7-9c2e-4a6b-8d0f-4e6a8c0b2d4f",
+                      "receiver_name": "Receiver Example",
+                      "refund_address": "0x2222222222222222222222222222222222222222",
+                      "refund_transaction_id": null,
+                      "status": "FUNDING_ISSUED",
+                      "tentative_id": "a4e6c8f0-2b4d-4f6a-8c0e-3d5f7b9a1c2e",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer"
+                    }
+                  },
+                  "usdt_liquid": {
+                    "summary": "Fondeo USDT por Liquid: dirección única y asset_id de USDT",
+                    "value": {
+                      "address_destination": "lq1qqvwh3pdphr0v3n2ddwnwn6rcs8q6ksnm7rmtc4kcjw3dnz9vk9zh5wljy6xk4fc8sgf6dgq8vf2mr4wqd63d2pdcyjwpu4ytr",
+                      "alias": "alias.demo.cvu",
+                      "amount_ars": 15000.0,
+                      "asset_id": "ce091c998b83c78bb71a632313ba3760f1763d9cfcffae02258ffa9865a37bd2",
+                      "exchange_rate": 1569.99,
+                      "executed_transaction_id": null,
+                      "expires_at": "2026-12-09T18:10:00Z",
+                      "external_reference": "order-1234",
+                      "fee_amount_usdt": 0.29,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_expires_at": "2026-12-09T18:10:00Z",
+                      "funding_network": "LIQUID",
+                      "funding_transaction_id": "d9b1f3e5-7a2c-4e6b-8a0d-2c4e6f8a0b1d",
+                      "receiver_name": "Receiver Example",
+                      "refund_address": "lq1qq2xvpcvfup5j8zscjq05u2wxxjcyewk7979f3mmz5l7uw5pqmx6xf5xy50hsn6vhkm5euwt72x878eq6zxx2z58hd7zrsg9qn",
+                      "refund_transaction_id": null,
+                      "status": "FUNDING_ISSUED",
+                      "tentative_id": "e2c4a6b8-0d1f-4b3a-9c5e-7f9a1b3c5d7e",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer"
+                    }
                   }
                 }
               }
@@ -4766,7 +5012,7 @@
           "Transacciones · Tentativas Direct-Fiat"
         ],
         "summary": "Generar instrucciones de fondeo direct-fiat",
-        "description": "Cripto → ARS conserva las instrucciones de depósito existentes. ARS → Lightning asigna una cuenta receptora y devuelve alias/CVU y el amount_ars_cents definitivo: transferí exactamente ese monto, que puede diferir de la cotización por centavos de identificación. No devuelve una invoice Lightning. Reinicia expires_at para la ventana de pago. Repetir esta llamada sobre una orden con instrucciones ya emitidas conserva la misma asignación, sin duplicar reservas ni extender el plazo; alias/CVU sólo se muestran mientras las instrucciones sigan vigentes. Ante 409 por disponibilidad o contención, reintentá más tarde; si cambió la comisión y el error requiere una nueva cotización, volvé a cotizar y crear.\n\nAutenticación: JWT o API Key (nunca ambos). Las lecturas sólo devuelven operaciones del usuario efectivo. B2B: enviá `X-Wapu-User-Id` con el UUID de un subusuario propio.",
+        "description": "Cripto → ARS conserva las instrucciones de depósito existentes. ARS → Lightning asigna una cuenta receptora y devuelve alias/CVU y el amount_ars_cents definitivo: transferí exactamente ese monto, que puede diferir de la cotización por centavos de identificación. No devuelve una invoice Lightning. Reinicia expires_at para la ventana de pago. Repetir esta llamada sobre una orden con instrucciones ya emitidas conserva la misma asignación, sin duplicar reservas ni extender el plazo; alias/CVU sólo se muestran mientras las instrucciones sigan vigentes. Ante 409 por disponibilidad o contención, reintentá más tarde; si cambió la comisión y el error requiere una nueva cotización, volvé a cotizar y crear.\n\nUSDT por Polygon, Ethereum o Arbitrum: address_destination es una dirección de depósito compartida y el depósito se identifica por el monto exacto. Enviá exactamente total_amount_usdt; otro monto no se asocia a la tentativa. Si otro depósito pendiente tiene el mismo monto, la asociación puede demorarse o requerir revisión manual.\n\nUSDT por Liquid: address_destination es una dirección nueva para esta tentativa; enviá el asset asset_id (USDT) por total_amount_usdt. Si falta dinero, la transferencia ARS no se ejecuta: con refund_address se reembolsa lo recibido menos la comisión de red y una penalidad; sin refund_address queda en el saldo. Un excedente ejecuta la transferencia y deja la diferencia en el saldo.\n\nEn ambos casos, esta llamada no reinicia expires_at: el plazo empieza al crear la tentativa. Normalmente las tentativas vencen a los 15 minutos, pero la configuración puede cambiar: usá siempre expires_at. El backend detecta los depósitos en forma periódica y compara la hora de detección con expires_at, así que dejá margen. Un depósito detectado después de expires_at queda en el saldo (SETTLED_TO_BALANCE) y no ejecuta la transferencia ARS.\n\nAutenticación: JWT o API Key (nunca ambos). Las lecturas sólo devuelven operaciones del usuario efectivo. B2B: enviá `X-Wapu-User-Id` con el UUID de un subusuario propio.",
         "operationId": "createDirectFiatFunding",
         "security": [
           {
@@ -4843,7 +5089,7 @@
                     "value": {
                       "amount_ars": 15000,
                       "exchange_rate": 1569.99,
-                      "expires_at": "2026-07-25 21:17:18",
+                      "expires_at": "2026-07-25T21:17:18Z",
                       "fee_amount_usdt": 0.29,
                       "funding_amount_usdt": 9.55,
                       "funding_currency": "SAT",
@@ -4877,7 +5123,81 @@
                       "executed_transaction_id": null,
                       "funding_transaction_id": "db0a74a8-8df6-453b-a97e-b2e8426b3cd1",
                       "refund_transaction_id": null,
-                      "expires_at": "2026-07-25 21:17:18"
+                      "expires_at": "2026-07-25T21:17:18Z"
+                    }
+                  },
+                  "usdt_polygon": {
+                    "summary": "Fondeo USDT por Polygon: depositá exactamente total_amount_usdt",
+                    "value": {
+                      "address_destination": "0x1111111111111111111111111111111111111111",
+                      "alias": "alias.demo.cvu",
+                      "amount_ars": 15000.0,
+                      "exchange_rate": 1569.99,
+                      "executed_transaction_id": null,
+                      "expires_at": "2026-12-09T18:10:00Z",
+                      "external_reference": "order-1234",
+                      "fee_amount_usdt": 0.29,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_network": "POLYGON",
+                      "funding_transaction_id": "8e4f2a6c-1b3d-4f5e-a7c9-0d2b4f6a8c1e",
+                      "receiver_name": "Receiver Example",
+                      "refund_address": "0x2222222222222222222222222222222222222222",
+                      "refund_transaction_id": null,
+                      "status": "FUNDING_ISSUED",
+                      "tentative_id": "5d2c7f1e-6a4b-4c8e-9b3a-2f1e0d9c8b7a",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer"
+                    }
+                  },
+                  "usdt_ethereum": {
+                    "summary": "Fondeo USDT por Ethereum: depositá exactamente total_amount_usdt",
+                    "value": {
+                      "address_destination": "0x3333333333333333333333333333333333333333",
+                      "alias": "alias.demo.cvu",
+                      "amount_ars": 15000.0,
+                      "exchange_rate": 1569.99,
+                      "executed_transaction_id": null,
+                      "expires_at": "2026-12-09T18:10:00Z",
+                      "external_reference": "order-1234",
+                      "fee_amount_usdt": 0.29,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_network": "ETHEREUM",
+                      "funding_transaction_id": "f1d3b5a7-9c2e-4a6b-8d0f-4e6a8c0b2d4f",
+                      "receiver_name": "Receiver Example",
+                      "refund_address": "0x2222222222222222222222222222222222222222",
+                      "refund_transaction_id": null,
+                      "status": "FUNDING_ISSUED",
+                      "tentative_id": "a4e6c8f0-2b4d-4f6a-8c0e-3d5f7b9a1c2e",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer"
+                    }
+                  },
+                  "usdt_liquid": {
+                    "summary": "Fondeo USDT por Liquid: dirección única y asset_id de USDT",
+                    "value": {
+                      "address_destination": "lq1qqvwh3pdphr0v3n2ddwnwn6rcs8q6ksnm7rmtc4kcjw3dnz9vk9zh5wljy6xk4fc8sgf6dgq8vf2mr4wqd63d2pdcyjwpu4ytr",
+                      "alias": "alias.demo.cvu",
+                      "amount_ars": 15000.0,
+                      "asset_id": "ce091c998b83c78bb71a632313ba3760f1763d9cfcffae02258ffa9865a37bd2",
+                      "exchange_rate": 1569.99,
+                      "executed_transaction_id": null,
+                      "expires_at": "2026-12-09T18:10:00Z",
+                      "external_reference": "order-1234",
+                      "fee_amount_usdt": 0.29,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_expires_at": "2026-12-09T18:10:00Z",
+                      "funding_network": "LIQUID",
+                      "funding_transaction_id": "d9b1f3e5-7a2c-4e6b-8a0d-2c4e6f8a0b1d",
+                      "receiver_name": "Receiver Example",
+                      "refund_address": "lq1qq2xvpcvfup5j8zscjq05u2wxxjcyewk7979f3mmz5l7uw5pqmx6xf5xy50hsn6vhkm5euwt72x878eq6zxx2z58hd7zrsg9qn",
+                      "refund_transaction_id": null,
+                      "status": "FUNDING_ISSUED",
+                      "tentative_id": "e2c4a6b8-0d1f-4b3a-9c5e-7f9a1b3c5d7e",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer"
                     }
                   }
                 }
@@ -5822,6 +6142,34 @@
                       "funding_network": "LIQUID",
                       "total_amount_usdt": 16.72,
                       "type": "fast_fiat_transfer",
+                      "usdt_ars_rate": 1569.99
+                    }
+                  },
+                  "usdt_polygon": {
+                    "summary": "USDT sobre Polygon",
+                    "value": {
+                      "amount_ars": 15000.0,
+                      "fee_amount_usdt": 0.29,
+                      "fee_rate": 0.03,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_network": "POLYGON",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer",
+                      "usdt_ars_rate": 1569.99
+                    }
+                  },
+                  "usdt_ethereum": {
+                    "summary": "USDT sobre Ethereum",
+                    "value": {
+                      "amount_ars": 15000.0,
+                      "fee_amount_usdt": 0.29,
+                      "fee_rate": 0.03,
+                      "funding_amount_usdt": 9.55,
+                      "funding_currency": "USDT",
+                      "funding_network": "ETHEREUM",
+                      "total_amount_usdt": 9.84,
+                      "type": "fiat_transfer",
                       "usdt_ars_rate": 1569.99
                     }
                   }

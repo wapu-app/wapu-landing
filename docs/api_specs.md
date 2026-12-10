@@ -1669,15 +1669,39 @@ For Liquid funding, send `"funding_currency": "LBTC"` or `"USDT"` with `"network
 | `funding_currency` | string | yes | `"SAT"`, `"LBTC"`, or `"USDT"` |
 | `network` | string | conditional | Required for USDT, implied for SAT/LBTC. Canonical funding network: `"LIGHTNING"`, `"LIQUID"`, or a supported EVM network |
 | `funding_network` | string | no | Accepted alias for `network`; `network` wins when both are sent |
-| `refund_address` | string | no | Optional refund address |
+| `refund_address` | string | no | Address you control on the funding network that receives a crypto refund. See [Refunds](#refunds-and-refund_address) below |
 | `external_reference` | string | no | External reference/idempotency identifier |
+
+**Request body — USDT on Polygon, with a refund address:**
+```json
+{
+  "amount_ars": 15000,
+  "type": "fiat_transfer",
+  "alias": "alias.demo.cvu",
+  "receiver_name": "Receiver Example",
+  "funding_currency": "USDT",
+  "network": "POLYGON",
+  "refund_address": "0x2222222222222222222222222222222222222222",
+  "external_reference": "order-1234"
+}
+```
+
+USDT requires `network`: `POLYGON`, `ETHEREUM`, `ARBITRUM` or `LIQUID`. For Ethereum send `"network": "ETHEREUM"` and an Ethereum `refund_address`; for Liquid send `"network": "LIQUID"` and a Liquid `refund_address`. The response has no `total_amount_sats`. `expires_at` is in UTC (ISO 8601 with `Z`).
+
+##### Refunds and `refund_address`
+
+- `refund_address` is used when the executed ARS transfer is **canceled** (for example, an unusable CBU/CVU). The full received amount goes back to `refund_address` on the funding network. The tentative moves through `PROCESSING_REFUND` to `REFUNDED`, and `refund_transaction_id` carries the refund transaction UUID.
+- On Liquid it is also used when the deposit arrives short. That refund deducts the network fee and a penalty.
+- Without `refund_address`, the funds stay in the account balance.
+- The backend does not validate the address format. Send an address you control on the funding network.
+- `refund_address` is not accepted with `funding_currency: "SAT"` (`400`).
 
 **Response `201`:**
 ```json
 {
   "amount_ars": 15000.0,
   "exchange_rate": 1569.99,
-  "expires_at": "2026-07-25 21:17:18",
+  "expires_at": "2026-07-25T21:17:18Z",
   "fee_amount_usdt": 0.29,
   "funding_amount_usdt": 9.55,
   "funding_currency": "SAT",
@@ -1686,6 +1710,27 @@ For Liquid funding, send `"funding_currency": "LBTC"` or `"USDT"` with `"network
   "tentative_id": "3f6b8e2a-8f4c-4d3b-9f62-7d4f21c8a901",
   "total_amount_sats": 15090,
   "total_amount_usdt": 9.84
+}
+```
+
+**Response `201` — USDT on Polygon:**
+```json
+{
+  "alias": "alias.demo.cvu",
+  "amount_ars": 15000.0,
+  "exchange_rate": 1569.99,
+  "expires_at": "2026-12-09T18:10:00Z",
+  "external_reference": "order-1234",
+  "fee_amount_usdt": 0.29,
+  "funding_amount_usdt": 9.55,
+  "funding_currency": "USDT",
+  "funding_network": "POLYGON",
+  "receiver_name": "Receiver Example",
+  "refund_address": "0x2222222222222222222222222222222222222222",
+  "status": "CREATED",
+  "tentative_id": "5d2c7f1e-6a4b-4c8e-9b3a-2f1e0d9c8b7a",
+  "total_amount_usdt": 9.84,
+  "type": "fiat_transfer"
 }
 ```
 
@@ -1705,7 +1750,7 @@ Get the status of a direct-fiat tentative. For purchases, use the [purchase orde
 {
   "amount_ars": 15000.0,
   "exchange_rate": 1569.99,
-  "expires_at": "2026-07-25 21:17:18",
+  "expires_at": "2026-07-25T21:17:18Z",
   "fee_amount_usdt": 0.29,
   "funding_amount_usdt": 9.55,
   "funding_currency": "SAT",
@@ -1733,6 +1778,32 @@ A Liquid tentative also returns the funded asset identifier:
   "tentative_id": "9c8b99f7-3b09-4a6e-bf7b-75e4cb8dfdb4",
   "total_amount_sats": 999455,
   "total_amount_usdt": 651.01
+}
+```
+
+A USDT on Polygon tentative whose ARS transfer was canceled, with the refund in progress:
+
+```json
+{
+  "address_destination": "0x1111111111111111111111111111111111111111",
+  "alias": "alias.demo.cvu",
+  "amount_ars": 15000.0,
+  "exchange_rate": 1569.99,
+  "executed_transaction_id": "b3a1c5e7-9d2f-4a6b-8c0e-1f3a5b7d9e2c",
+  "expires_at": "2026-12-09T18:10:00Z",
+  "external_reference": "order-1234",
+  "fee_amount_usdt": 0.29,
+  "funding_amount_usdt": 9.55,
+  "funding_currency": "USDT",
+  "funding_network": "POLYGON",
+  "funding_transaction_id": "8e4f2a6c-1b3d-4f5e-a7c9-0d2b4f6a8c1e",
+  "receiver_name": "Receiver Example",
+  "refund_address": "0x2222222222222222222222222222222222222222",
+  "refund_transaction_id": "c7e9a1b3-5d7f-4b2a-9e4c-6a8b0d2f4e6a",
+  "status": "PROCESSING_REFUND",
+  "tentative_id": "5d2c7f1e-6a4b-4c8e-9b3a-2f1e0d9c8b7a",
+  "total_amount_usdt": 9.84,
+  "type": "fiat_transfer"
 }
 ```
 
@@ -1780,6 +1851,78 @@ Liquid funding returns `asset_id` and a synthetic Liquid address:
 }
 ```
 
+USDT on Polygon returns a deposit address:
+
+```json
+{
+  "address_destination": "0x1111111111111111111111111111111111111111",
+  "alias": "alias.demo.cvu",
+  "amount_ars": 15000.0,
+  "exchange_rate": 1569.99,
+  "executed_transaction_id": null,
+  "expires_at": "2026-12-09T18:10:00Z",
+  "external_reference": "order-1234",
+  "fee_amount_usdt": 0.29,
+  "funding_amount_usdt": 9.55,
+  "funding_currency": "USDT",
+  "funding_network": "POLYGON",
+  "funding_transaction_id": "8e4f2a6c-1b3d-4f5e-a7c9-0d2b4f6a8c1e",
+  "receiver_name": "Receiver Example",
+  "refund_address": "0x2222222222222222222222222222222222222222",
+  "refund_transaction_id": null,
+  "status": "FUNDING_ISSUED",
+  "tentative_id": "5d2c7f1e-6a4b-4c8e-9b3a-2f1e0d9c8b7a",
+  "total_amount_usdt": 9.84,
+  "type": "fiat_transfer"
+}
+```
+
+USDT on Ethereum has the same shape, with `"funding_network": "ETHEREUM"` and an Ethereum `address_destination`.
+
+USDT on Liquid returns a new address for this tentative, the USDT `asset_id` and `funding_expires_at`:
+
+```json
+{
+  "address_destination": "lq1qqvwh3pdphr0v3n2ddwnwn6rcs8q6ksnm7rmtc4kcjw3dnz9vk9zh5wljy6xk4fc8sgf6dgq8vf2mr4wqd63d2pdcyjwpu4ytr",
+  "alias": "alias.demo.cvu",
+  "amount_ars": 15000.0,
+  "asset_id": "ce091c998b83c78bb71a632313ba3760f1763d9cfcffae02258ffa9865a37bd2",
+  "exchange_rate": 1569.99,
+  "executed_transaction_id": null,
+  "expires_at": "2026-12-09T18:10:00Z",
+  "external_reference": "order-1234",
+  "fee_amount_usdt": 0.29,
+  "funding_amount_usdt": 9.55,
+  "funding_currency": "USDT",
+  "funding_expires_at": "2026-12-09T18:10:00Z",
+  "funding_network": "LIQUID",
+  "funding_transaction_id": "d9b1f3e5-7a2c-4e6b-8a0d-2c4e6f8a0b1d",
+  "receiver_name": "Receiver Example",
+  "refund_address": "lq1qq2xvpcvfup5j8zscjq05u2wxxjcyewk7979f3mmz5l7uw5pqmx6xf5xy50hsn6vhkm5euwt72x878eq6zxx2z58hd7zrsg9qn",
+  "refund_transaction_id": null,
+  "status": "FUNDING_ISSUED",
+  "tentative_id": "e2c4a6b8-0d1f-4b3a-9c5e-7f9a1b3c5d7e",
+  "total_amount_usdt": 9.84,
+  "type": "fiat_transfer"
+}
+```
+
+Rules for USDT on Polygon, Ethereum and Arbitrum:
+
+- `address_destination` is a shared deposit address. The deposit is identified by its exact amount.
+- Send exactly `total_amount_usdt`. Any other amount is not linked to the tentative.
+- In this direction, the funding call does not reset `expires_at`. The window starts when the tentative is created. Tentatives normally expire after 15 minutes, but the configuration can change: always read the deadline from `expires_at`.
+- The backend detects deposits periodically and compares the detection time with `expires_at`. Leave a margin.
+- A deposit detected after `expires_at` stays in the balance (`SETTLED_TO_BALANCE`) and does not execute the ARS transfer.
+- If another pending deposit has the same amount, the match can be delayed or need manual review.
+
+Rules for USDT on Liquid:
+
+- `address_destination` is a new address for this tentative. Send the `asset_id` asset (USDT) for `total_amount_usdt`.
+- If money is missing, the ARS transfer does not execute: with `refund_address`, the received amount minus the network fee and a penalty is refunded; without it, the funds stay in the balance.
+- An overpayment executes the transfer and leaves the difference in the balance.
+- The `expires_at` rules above also apply.
+
 ---
 
 #### `GET /transactions/direct-fiat/quote`
@@ -1817,6 +1960,21 @@ Return a current direct-fiat quote without creating a tentative. For `type=crypt
   "funding_network": "LIQUID",
   "total_amount_usdt": 16.72,
   "type": "fast_fiat_transfer",
+  "usdt_ars_rate": 1569.99
+}
+```
+
+**Response `200` — USDT over Polygon** (`?amount_ars=15000&funding_currency=USDT&funding_network=POLYGON&type=fiat_transfer`; Ethereum returns the same shape with `funding_network=ETHEREUM`):
+```json
+{
+  "amount_ars": 15000.0,
+  "fee_amount_usdt": 0.29,
+  "fee_rate": 0.03,
+  "funding_amount_usdt": 9.55,
+  "funding_currency": "USDT",
+  "funding_network": "POLYGON",
+  "total_amount_usdt": 9.84,
+  "type": "fiat_transfer",
   "usdt_ars_rate": 1569.99
 }
 ```
