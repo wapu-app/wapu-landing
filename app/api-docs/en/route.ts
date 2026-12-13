@@ -1,7 +1,7 @@
 import { ApiReference } from '@scalar/nextjs-api-reference'
-import { scalarConfig, withBackToWapu } from '../config'
+import { scalarConfig, withWapuTopBar } from '../config'
 
-export const GET = withBackToWapu(ApiReference({
+export const GET = withWapuTopBar(ApiReference({
   ...scalarConfig,
   url: '/openapi.en.json',
-}), '← Back to Wapu')
+}), 'en')
