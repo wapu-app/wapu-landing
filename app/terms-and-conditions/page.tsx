@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
-import { SUPPORT_EMAIL, TERMS, type Block } from "./terms";
+import { EMAIL_TOKEN, TERMS, type Block } from "./terms";
 
 type Lang = "es" | "en";
 type Props = { searchParams: Promise<{ lang?: string | string[] }> };
@@ -25,25 +25,34 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return META[pickLang(lang)];
 }
 
-function Text({ children }: { children: string }) {
-  const parts = children.split(SUPPORT_EMAIL);
+const EMAIL_ALT: Record<Lang, string> = {
+  es: "support arroba wapupay punto com",
+  en: "support at wapupay dot com",
+};
+
+// The support address is an image so scrapers find no email in the HTML.
+function Text({ children, lang }: { children: string; lang: Lang }) {
+  const parts = children.split(EMAIL_TOKEN);
   return parts.map((part, i) => (
     <Fragment key={i}>
       {i > 0 && (
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="text-white underline underline-offset-2">
-          {SUPPORT_EMAIL}
-        </a>
+        // eslint-disable-next-line @next/next/no-img-element -- tiny static SVG, no optimization needed
+        <img
+          src="/support-email.svg"
+          alt={EMAIL_ALT[lang]}
+          style={{ display: "inline", height: "1.25em", width: "auto", verticalAlign: "-0.3125em" }}
+        />
       )}
       {part}
     </Fragment>
   ));
 }
 
-function BlockView({ block }: { block: Block }) {
+function BlockView({ block, lang }: { block: Block; lang: Lang }) {
   if (typeof block === "string") {
     return (
       <p className="mt-4">
-        <Text>{block}</Text>
+        <Text lang={lang}>{block}</Text>
       </p>
     );
   }
@@ -52,7 +61,7 @@ function BlockView({ block }: { block: Block }) {
       <ul className="mt-4 list-disc space-y-2 pl-6">
         {block.list.map((item) => (
           <li key={item}>
-            <Text>{item}</Text>
+            <Text lang={lang}>{item}</Text>
           </li>
         ))}
       </ul>
@@ -88,6 +97,12 @@ export default async function TermsPage({ searchParams }: Props) {
             </span>
           </Link>
           <div className="flex items-center gap-1">
+            <Link
+              href="/"
+              className="mr-1 whitespace-nowrap rounded-full border border-[var(--lat-line)] px-3 py-1.5 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              {lang === "en" ? "← Back to Wapu" : "← Volver a Wapu"}
+            </Link>
             {toggle("es")}
             {toggle("en")}
           </div>
@@ -104,7 +119,7 @@ export default async function TermsPage({ searchParams }: Props) {
           <section key={section.title} className="mt-10">
             <h2 className="text-2xl font-semibold text-white">{section.title}</h2>
             {section.blocks.map((block, i) => (
-              <BlockView key={i} block={block} />
+              <BlockView key={i} block={block} lang={lang} />
             ))}
           </section>
         ))}

@@ -1,4 +1,5 @@
-export const SUPPORT_EMAIL = "support@wapupay.com";
+// Replaced by an image in the page so the address never appears as text.
+export const EMAIL_TOKEN = "{email}";
 
 export type Block = string | { list: string[] } | { h3: string } | { h4: string };
 export type Section = { title: string; blocks: Block[] };
@@ -178,7 +179,7 @@ export const TERMS: Record<"es" | "en", Terms> = {
       {
         title: "17. Resolución de controversias y soporte",
         blocks: [
-          `Toda consulta o controversia relativa a la Plataforma debe canalizarse a través de los canales de soporte que brinda WapuPay, incluido ${SUPPORT_EMAIL}.`,
+          `Toda consulta o controversia relativa a la Plataforma debe canalizarse a través de los canales de soporte que brinda WapuPay, incluido ${EMAIL_TOKEN}.`,
           "Los reclamos sobre un pago específico deben presentarse lo antes posible e incluir el identificador de la orden. WapuPay cooperará con el proveedor correspondiente para rastrear el estado del pago y hará esfuerzos razonables para resolver cualquier inconveniente, pero no garantiza resultados específicos.",
         ],
       },
@@ -357,7 +358,7 @@ export const TERMS: Record<"es" | "en", Terms> = {
       {
         title: "17. Dispute Resolution and Support",
         blocks: [
-          `Any inquiry or dispute relating to the Platform must be channeled through the support channels provided by WapuPay, including ${SUPPORT_EMAIL}.`,
+          `Any inquiry or dispute relating to the Platform must be channeled through the support channels provided by WapuPay, including ${EMAIL_TOKEN}.`,
           "Claims regarding a specific payment must be submitted as soon as possible and include the order identifier. WapuPay will cooperate with the relevant provider to trace the status of the payment and will make reasonable efforts to resolve any issue, but does not guarantee specific results.",
         ],
       },
