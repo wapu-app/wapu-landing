@@ -7,6 +7,7 @@ async function contactFields(request, path) {
   const html = await response.text();
   const subject = html.match(/<input\b[^>]*\bid="lat-contact-subject"[^>]*>/)?.[0];
   const message = html.match(/<textarea\b[^>]*\bid="lat-contact-message"[^>]*>([\s\S]*?)<\/textarea>/)?.[1];
+  expect(html).toMatch(/<form\b[^>]*\bid="mensaje-directo"/);
   expect(subject).toBeDefined();
   expect(message).toBeDefined();
   return { message, subject: subject.match(/\bvalue="([^"]*)"/)?.[1] ?? "" };
@@ -15,7 +16,7 @@ async function contactFields(request, path) {
 test("asunto and mensaje prefill the contact form", async ({ request }) => {
   const fields = await contactFields(
     request,
-    "/?asunto=%20Issue%20con%20trx%201234%20&mensaje=La%20trx%201234%20no%20lleg%C3%B3#contacto",
+    "/?asunto=%20Issue%20con%20trx%201234%20&mensaje=La%20trx%201234%20no%20lleg%C3%B3#mensaje-directo",
   );
   expect(fields).toEqual({ message: "La trx 1234 no llegó", subject: "Issue con trx 1234" });
 });

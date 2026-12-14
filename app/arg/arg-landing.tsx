@@ -290,6 +290,7 @@ function ContactForm({ message, subject }: { message: string; subject: string })
       action="/w/open"
       aria-describedby="lat-contact-form-note"
       className="lat-contact-form r-fade"
+      id="mensaje-directo"
       method="post"
       target="_blank"
     >
