@@ -1,14 +1,9 @@
 import { NextResponse } from "next/server";
+import { CONTACT_FIELD_LIMITS as FIELD_LIMITS } from "../../contact-form";
 import { verifyTurnstileToken } from "../turnstile";
 
 const DEFAULT_PHONE_CODES = [58, 57, 62, 54, 54, 55, 57, 53, 59, 53, 61, 58, 53];
 const DEFAULT_MESSAGE = "Hola, quiero saber mas sobre Wapu";
-const FIELD_LIMITS = {
-  email: 120,
-  message: 800,
-  name: 80,
-  subject: 120,
-};
 
 function getWhatsAppPhone() {
   const configuredPhone = process.env.WAPU_WHATSAPP_PHONE?.replace(/\D/g, "");
