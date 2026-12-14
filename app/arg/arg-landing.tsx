@@ -284,7 +284,7 @@ function FlowConnector({ index }: { index: number }) {
   );
 }
 
-function ContactForm() {
+function ContactForm({ message, subject }: { message: string; subject: string }) {
   return (
     <form
       action="/w/open"
@@ -322,11 +322,11 @@ function ContactForm() {
         </label>
         <label className="lat-contact-field lat-contact-field-wide" htmlFor="lat-contact-subject">
           <span>Asunto</span>
-          <input id="lat-contact-subject" name="subject" placeholder="Integración, soporte, partnership..." required type="text" />
+          <input defaultValue={subject} id="lat-contact-subject" name="subject" placeholder="Integración, soporte, partnership..." required type="text" />
         </label>
         <label className="lat-contact-field lat-contact-field-wide" htmlFor="lat-contact-message">
           <span>Mensaje</span>
-          <textarea id="lat-contact-message" name="message" placeholder="Danos contexto y un contacto para responderte." rows={5} />
+          <textarea defaultValue={message} id="lat-contact-message" name="message" placeholder="Danos contexto y un contacto para responderte." rows={5} />
         </label>
       </div>
 
@@ -634,7 +634,15 @@ function useTutorialTimelineStep() {
 
 /* ----------------------------- PAGE ----------------------------- */
 
-export default function LatLanding({ signupUrl }: { signupUrl: string }) {
+export default function LatLanding({
+  contactMessage,
+  contactSubject,
+  signupUrl,
+}: {
+  contactMessage: string;
+  contactSubject: string;
+  signupUrl: string;
+}) {
   const [orangeCount, setOrangeCount] = useState(0);
   const unlockOrange = useCallback(() => {
     setOrangeCount((count) => count + 1);
@@ -954,7 +962,7 @@ export default function LatLanding({ signupUrl }: { signupUrl: string }) {
           </div>
 
           <div className="lat-contact-layout">
-            <ContactForm />
+            <ContactForm message={contactMessage} subject={contactSubject} />
 
             <div className="lat-contact-channels r-fade">
               <p className="lat-section-kicker">Canales directos</p>
