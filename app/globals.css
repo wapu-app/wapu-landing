@@ -976,7 +976,7 @@ a, button {
 .lat-marquee .lat-marquee-dot-yellow::after { background: var(--lat-electric); box-shadow: 0 0 14px var(--lat-electric); }
 
 /* ---------- Manifest ---------- */
-.lat-manifest { max-width: 1180px; padding: 110px 0; }
+.lat-manifest { padding: 110px 0; }
 .lat-manifest h2 {
   font-size: clamp(40px, 6vw, 78px);
   max-width: 1100px;
