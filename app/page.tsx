@@ -4,7 +4,7 @@ import { getSignupUrl } from "./campaign-signup";
 import { CONTACT_FIELD_LIMITS, getContactPrefill } from "./contact-form";
 
 export const metadata: Metadata = {
-  title: "Wapu Argentina | Bitcoin sin KYC",
+  title: "Wapu Argentina | Bitcoin y pagos P2P",
   description:
     "Wapu para Argentina: deposita cripto, envia a banco, alias, CBU, CVU, MercadoPago o Wapu ID, y opera Bitcoin sin KYC con escrow.",
 };

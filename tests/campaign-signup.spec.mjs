@@ -33,7 +33,7 @@ for (const [name, path, destination] of cases) {
     }
     const heading = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]
       .replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-    expect(heading).toBe("Transferí pesos usando tus BTC o USDT, sin KYC.");
+    expect(heading).toBe("Transferí pesos usando tus BTC o USDT.");
   });
 }
 

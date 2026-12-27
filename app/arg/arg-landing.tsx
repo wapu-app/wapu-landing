@@ -36,7 +36,7 @@ const operationSteps = [
   },
   {
     eyebrow: "04",
-    title: "Wapu liquida",
+    title: "El P2P liquida",
     body: "La app resuelve la contraparte confiable por detras, convierte cuando corresponde y el dinero llega.",
   },
 ];
@@ -148,7 +148,7 @@ const helpItems = [
   {
     question: "¿Cuál es el límite de gasto?",
     answer:
-      "Actualmente, el límite de gasto es de 5000 USD por mes.",
+      "Actualmente, el límite de gasto va incrementando de acuerdo al puntaje y uso de cada usuario. Comienza en 100 USD por mes, y puede subir hasta 5000 USD por mes.",
   },
 ];
 
@@ -639,10 +639,12 @@ export default function LatLanding({
   contactMessage,
   contactSubject,
   signupUrl,
+  faqOnly = false,
 }: {
   contactMessage: string;
   contactSubject: string;
   signupUrl: string;
+  faqOnly?: boolean;
 }) {
   const [orangeCount, setOrangeCount] = useState(0);
   const unlockOrange = useCallback(() => {
@@ -653,6 +655,7 @@ export default function LatLanding({
 
   return (
     <main className="lat-page">
+      {!faqOnly && <>
       <Script async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
       <div className="lat-spotlight" aria-hidden="true" />
       <div className="lat-noise" aria-hidden="true" />
@@ -684,7 +687,7 @@ export default function LatLanding({
               <span className="lat-tape" style={{ top: "-26px", left: "-12px" }} aria-hidden="true" />
               <p className="lat-kicker-pill"><span className="dot" />P2P asistido · Argentina · Sin KYC</p>
               <h1 className="lat-transfer-title">
-                Transferí pesos usando tus <span className="lat-it">BTC</span> o <span className="lat-it">USDT</span>, sin <span className="lat-strike">KYC</span>.
+                Transferí pesos usando tus <span className="lat-it">BTC</span> o <span className="lat-it">USDT</span>.
               </h1>
               <div className="lat-actions">
                 <a className="lat-primary-btn" href={signupUrl} {...WAPU_SIGNUP_LINK_PROPS}>Entrar a Wapu →</a>
@@ -864,16 +867,18 @@ export default function LatLanding({
         </div>
       </section>
 
+      </>}
+
       {/* ESCROW */}
       <section className="lat-section r-fade" id="escrow">
         <div className="lat-shell">
           <div className="lat-section-head">
             <div>
-              <p className="lat-section-kicker">Escrow invisible</p>
-              <h2>No negociás con <span className="lat-scribble">desconocidos</span>.</h2>
+              <p className="lat-section-kicker">Escrow acelerado</p>
+              <h2>P2P SEGURO Y <span className="lat-scribble">RAPIDO</span></h2>
             </div>
             <p>
-              Wapu manda las transacciones a los operadores con más alto puntaje y confianza: Vos solo depositás, elegís destino y enviás.
+              Podés elegir la opción Fast que envía las transacciones a los operadores con más alto puntaje y confianza: vos solo depositás, elegís destino y enviás.
             </p>
           </div>
           <div className="lat-escrow-band">
@@ -889,7 +894,7 @@ export default function LatLanding({
         </div>
       </section>
 
-      {SHOW_BUY_BTC_MODULE ? (
+      {SHOW_BUY_BTC_MODULE && !faqOnly ? (
         <section className="lat-section">
           <p className="lat-section-kicker">Comprar Bitcoin</p>
           <h2>Compra BTC sin KYC desde Wapu.</h2>
@@ -951,6 +956,7 @@ export default function LatLanding({
         </div>
       </section>
 
+      {!faqOnly && <>
       {/* CONTACT */}
       <section className="lat-section lat-contact-section" id="contacto">
         <div className="lat-shell">
@@ -993,7 +999,7 @@ export default function LatLanding({
         <div className="lat-shell lat-final-grid">
           <div>
             <p className="lat-section-kicker">Argentina primero</p>
-            <h2>Entrá, depositá y mové Bitcoin sin <span className="lat-strike">KYC</span>.</h2>
+            <h2>Entrá, depositá y mové Bitcoin.</h2>
             <p>La privacidad es un derecho, no nos interesa juntar tus datos.</p>
           </div>
           <a
@@ -1006,6 +1012,7 @@ export default function LatLanding({
           </a>
         </div>
       </section>
+      </>}
     </main>
   );
 }
