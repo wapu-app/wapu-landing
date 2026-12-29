@@ -1666,14 +1666,14 @@ a, button {
   background: linear-gradient(90deg, transparent, rgba(124, 255, 216, 0.48), transparent);
 }
 .lat-contact-form-head { display: grid; gap: 12px; }
-.lat-contact-form-head h3 {
+.lat-contact-form-head :is(h1, h3) {
   margin: 0;
   font-size: clamp(28px, 3vw, 42px);
   font-weight: 950;
   line-height: 1.0;
   letter-spacing: -0.01em;
 }
-.lat-contact-form-head p { margin: 0; color: var(--lat-muted); line-height: 1.55; }
+.lat-contact-form-head :is(p, ul) { margin: 0; color: var(--lat-muted); line-height: 1.55; }
 .lat-contact-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1745,7 +1745,7 @@ a, button {
   display: grid;
   gap: 14px;
 }
-.wapu-contact-gate-field {
+.wapu-contact-gate-field, .lat-contact-honeypot {
   position: absolute;
   left: -9999px;
   width: 1px;

@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function AquaFaqPage() {
-  return <ArgLanding faqOnly contactMessage="" contactSubject="" signupUrl={getSignupUrl(undefined)} />;
+  return <ArgLanding only="faq" contactMessage="" contactSubject="" signupUrl={getSignupUrl(undefined)} />;
 }

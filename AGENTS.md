@@ -39,6 +39,7 @@ app/
   layout.tsx               # metadata global, idioma, favicon
   globals.css              # estilos globales + animaciones custom
   page.tsx                 # landing principal
+  support/                 # solo el formulario de contacto; acepta ?asunto= y ?mensaje= como la home
   terms-and-conditions/    # Términos de Servicio ES/EN (?lang=en)
   components/
     command-card.tsx       # componente client con botón copiar

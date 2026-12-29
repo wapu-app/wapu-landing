@@ -13,7 +13,7 @@ The original `/terms-and-conditions` content is unchanged. Both terms routes
 share `app/terms-and-conditions/terms-page.tsx`. Both privacy routes share
 `app/privacy-policy/privacy-page.tsx` and `privacy.ts`; they reuse the terms
 renderer and its ES/EN toggle, including its image-only contact address.
-The FAQ uses the home component's `faqOnly`
+The FAQ uses the home component's `only="faq"`
 variant so its sections and answers stay in sync with the home page.
 
 Legal pages use `app/components/support-email.tsx` and the existing
