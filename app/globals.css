@@ -1745,7 +1745,7 @@ a, button {
   display: grid;
   gap: 14px;
 }
-.wapu-contact-gate-field {
+.wapu-contact-gate-field, .lat-contact-honeypot {
   position: absolute;
   left: -9999px;
   width: 1px;

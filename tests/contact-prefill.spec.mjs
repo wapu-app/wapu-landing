@@ -41,3 +41,10 @@ test("markup in a prefill is rendered as text", async ({ request }) => {
   const fields = await contactFields(request, "/?asunto=%3Cscript%3Ex%3C%2Fscript%3E");
   expect(fields.subject).toBe("&lt;script&gt;x&lt;/script&gt;");
 });
+
+// Whatever lands in the honeypot makes the submit route drop the message.
+test("the honeypot is out of the visitor's sight", async ({ page }) => {
+  await page.goto("/");
+  const box = await page.locator('#mensaje-directo [name="website"]').boundingBox();
+  expect(box.x + box.width).toBeLessThan(0);
+});
