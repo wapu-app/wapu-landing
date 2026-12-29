@@ -284,7 +284,9 @@ function FlowConnector({ index }: { index: number }) {
   );
 }
 
-function ContactForm({ message, subject }: { message: string; subject: string }) {
+function ContactForm({ message, subject, support = false }: { message: string; subject: string; support?: boolean }) {
+  const Heading = support ? "h1" : "h3";
+
   return (
     <form
       action="/w/open"
@@ -306,10 +308,22 @@ function ContactForm({ message, subject }: { message: string; subject: string })
 
       <div className="lat-contact-form-head">
         <p className="lat-section-kicker">Mensaje directo</p>
-        <h3>Contanos qué querés resolver.</h3>
-        <p id="lat-contact-form-note">
-          Si te queres sumar como arbitrador P2P en nuestra plataforma escribinos. Solo incluimos en la plataforma arbitradores con experiencia demostrable y validamos su identidad.
-        </p>
+        <Heading>Contanos qué querés resolver.</Heading>
+        {support ? (
+          <div className="grid gap-2" id="lat-contact-form-note">
+            <p>Para que te respondamos más rápido, incluí en el mensaje:</p>
+            <ul className="list-disc pl-5">
+              <li>El email con el que abriste tu cuenta.</li>
+              <li>El monto y la cuenta bancaria a la que quisiste enviar el dinero.</li>
+              <li>Si esa cuenta bancaria es tuya o de un tercero.</li>
+              <li>Qué resultado esperás.</li>
+            </ul>
+          </div>
+        ) : (
+          <p id="lat-contact-form-note">
+            Si te queres sumar como arbitrador P2P en nuestra plataforma escribinos. Solo incluimos en la plataforma arbitradores con experiencia demostrable y validamos su identidad.
+          </p>
+        )}
       </div>
 
       <div className="lat-contact-fields">
@@ -639,13 +653,16 @@ export default function LatLanding({
   contactMessage,
   contactSubject,
   signupUrl,
-  faqOnly = false,
+  only,
 }: {
   contactMessage: string;
   contactSubject: string;
   signupUrl: string;
-  faqOnly?: boolean;
+  /** Renders a standalone page with just that part of the landing. */
+  only?: "faq" | "support";
 }) {
+  // The sections live on the home page, so other pages link back to it.
+  const home = only ? "/" : "";
   const [orangeCount, setOrangeCount] = useState(0);
   const unlockOrange = useCallback(() => {
     setOrangeCount((count) => count + 1);
@@ -655,7 +672,7 @@ export default function LatLanding({
 
   return (
     <main className="lat-page">
-      {!faqOnly && <>
+      {only !== "faq" && <>
       <Script async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
       <div className="lat-spotlight" aria-hidden="true" />
       <div className="lat-noise" aria-hidden="true" />
@@ -668,16 +685,18 @@ export default function LatLanding({
             <span className="lat-brand-badge">Argentina</span>
           </Link>
           <nav aria-label="Secciones" className="lat-nav-links">
-            <a href="#flujo">Flujo</a>
-            <a href="#escrow">Escrow</a>
-            <a href="#ayuda">Ayuda</a>
-            <a href="#contacto">Contacto</a>
+            <a href={`${home}#flujo`}>Flujo</a>
+            <a href={`${home}#escrow`}>Escrow</a>
+            <a href={`${home}#ayuda`}>Ayuda</a>
+            <a href={`${home}#contacto`}>Contacto</a>
             <Link aria-label="Ir a la landing de Wapu CLI y API" className="lat-nav-cta lat-nav-cli-api" href="/dev">CLI + API</Link>
             <a className="lat-nav-cta" href={signupUrl} {...WAPU_SIGNUP_LINK_PROPS}>Entrar a Wapu</a>
           </nav>
         </header>
       </div>
+      </>}
 
+      {!only && <>
       {/* HERO */}
       <section className="lat-hero">
         <div className="lat-grid-bg" aria-hidden="true" />
@@ -869,6 +888,7 @@ export default function LatLanding({
 
       </>}
 
+      {only !== "support" && <>
       {/* ESCROW */}
       <section className="lat-section r-fade" id="escrow">
         <div className="lat-shell">
@@ -894,7 +914,7 @@ export default function LatLanding({
         </div>
       </section>
 
-      {SHOW_BUY_BTC_MODULE && !faqOnly ? (
+      {SHOW_BUY_BTC_MODULE && !only ? (
         <section className="lat-section">
           <p className="lat-section-kicker">Comprar Bitcoin</p>
           <h2>Compra BTC sin KYC desde Wapu.</h2>
@@ -956,7 +976,19 @@ export default function LatLanding({
         </div>
       </section>
 
-      {!faqOnly && <>
+      </>}
+
+      {only === "support" && (
+        <section className="lat-section">
+          <div className="lat-shell">
+            <div className="mx-auto max-w-[760px]">
+              <ContactForm message={contactMessage} subject={contactSubject} support />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {!only && <>
       {/* CONTACT */}
       <section className="lat-section lat-contact-section" id="contacto">
         <div className="lat-shell">
@@ -994,6 +1026,9 @@ export default function LatLanding({
         </div>
       </section>
 
+      </>}
+
+      {only !== "faq" && <>
       {/* FINAL CTA */}
       <section className="lat-final-cta r-fade" id="cta">
         <div className="lat-shell lat-final-grid">
